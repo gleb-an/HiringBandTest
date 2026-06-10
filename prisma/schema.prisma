@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  brandId      String
+  email        String
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+
+  @@unique([brandId, email])
+  @@index([brandId])
+}
+
+model Session {
+  id        String    @id @default(uuid())
+  jti       String    @unique
+  userId    String
+  brandId   String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([brandId, userId])
+}
+
+model RawEvent {
+  id         String   @id @default(uuid())
+  brandId    String
+  source     String
+  provider   String
+  eventType  String?
+  payload    Json
+  headers    Json
+  receivedAt DateTime @default(now())
+
+  @@index([brandId, source, provider, receivedAt])
+}
+
+model IdempotencyKey {
+  id           String   @id @default(uuid())
+  brandId      String
+  scope        String
+  key          String
+  rawEventId   String?
+  responseCode Int
+  responseBody Json
+  createdAt    DateTime @default(now())
+
+  @@unique([brandId, scope, key])
+}
